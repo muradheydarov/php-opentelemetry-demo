@@ -1,0 +1,8 @@
+# Symfony Route Configuration
+# Routes are primarily defined via controller attributes
+
+controllers:
+    resource:
+        path: ../src/Controller/
+        namespace: App\Controller
+    type: attribute

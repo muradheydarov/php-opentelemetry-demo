@@ -1,0 +1,265 @@
+# Prompt for Claude IDE Agent: Symfony OpenTelemetry POC
+
+Create a complete Symfony PHP application with OpenTelemetry instrumentation that demonstrates distributed tracing, metrics, and logs. This should be a working POC that runs in Docker Desktop and includes a full observability stack.
+
+## Project Requirements
+
+### 1. Core Application (Symfony 6.4 or 7.x)
+Create a Symfony application with the following features:
+- **REST API endpoints:**
+  - `GET /api/products` - List all products from MySQL
+  - `GET /api/products/{id}` - Get single product
+  - `POST /api/products` - Create new product
+  - `GET /api/orders` - List orders
+  - `POST /api/orders` - Create order (calls product service internally)
+  - `GET /health` - Health check endpoint
+  - `GET /api/slow` - Simulates slow operation (3 second delay)
+  - `GET /api/error` - Simulates error for testing
+
+- **Database:**
+  - MySQL with Doctrine ORM
+  - Entities: Product (id, name, price, created_at), Order (id, product_id, quantity, total, created_at)
+  - Include database migrations
+
+- **External HTTP call simulation:**
+  - In the order creation, make an HTTP call to the products endpoint to simulate microservice communication
+  - This will demonstrate distributed tracing across HTTP boundaries
+
+### 2. OpenTelemetry Instrumentation
+
+**Install and configure:**
+```
+composer require open-telemetry/sdk
+composer require open-telemetry/exporter-otlp
+composer require open-telemetry/opentelemetry-auto-instrumentation
+```
+
+**Implement ONLY auto-instrumentation:**
+- Auto-instrumentation for Symfony, Doctrine, and HTTP client (no custom spans needed)
+- Automatic trace context propagation
+- Structured logging with Monolog that sends logs via OTLP protocol (not file-based)
+- Automatic error and exception tracking via auto-instrumentation
+
+**Configuration via environment variables:**
+- OTEL_SERVICE_NAME=symfony-demo-app
+- OTEL_TRACES_EXPORTER=otlp
+- OTEL_METRICS_EXPORTER=otlp
+- OTEL_LOGS_EXPORTER=otlp
+- OTEL_EXPORTER_OTLP_ENDPOINT=http://otel-collector:4317
+- OTEL_EXPORTER_OTLP_PROTOCOL=grpc
+- OTEL_PHP_AUTOLOAD_ENABLED=true
+
+**Note:** This is a demo focused on auto-instrumentation. Do NOT add custom spans, custom metrics, or manual instrumentation. Keep it simple - let OpenTelemetry automatically instrument everything.
+
+### 3. Docker Setup
+
+**Create the following Docker configuration:**
+
+**Dockerfile** for PHP application:
+- Use PHP 8.2 or 8.3 with Apache
+- Install required extensions: pdo_mysql, opcache, intl
+- Install Composer
+- Install OpenTelemetry PHP extension via PECL or from source
+- Configure Apache with mod_rewrite
+- Set up proper permissions
+
+**docker-compose.yml** with services:
+1. **app** - Symfony application
+   - Port 8080:80
+   - Environment variables for OpenTelemetry
+   - Depends on otel-collector, mysql
+
+2. **mysql** - MySQL 8.0
+   - Port 3306
+   - Database: symfony_demo
+   - Persistent volume
+
+3. **otel-collector** - OpenTelemetry Collector Contrib
+   - Receives OTLP on ports 4317 (gRPC) and 4318 (HTTP)
+   - Exports to Tempo, Loki, Prometheus
+
+4. **tempo** - Grafana Tempo for traces
+   - Port 3200 for UI
+   - Port 4317 for OTLP
+
+5. **loki** - Grafana Loki for logs
+   - Port 3100
+
+6. **prometheus** - Prometheus for metrics
+   - Port 9090
+   - Scrapes otel-collector
+
+7. **grafana** - Grafana for visualization
+   - Port 3000
+   - Pre-configured datasources: Tempo, Loki, Prometheus
+   - Default credentials: admin/admin
+
+**Configuration files needed:**
+- `otel-collector-config.yml` - OpenTelemetry Collector configuration with receivers, processors, exporters
+- `tempo.yml` - Tempo configuration
+- `prometheus.yml` - Prometheus scrape configs
+- `grafana/datasources.yml` - Grafana datasource provisioning
+
+### 4. Demonstration Features
+
+**Include example code that demonstrates:**
+1. **Automatic instrumentation** - HTTP requests, database queries traced automatically
+2. **Distributed tracing** - HTTP client calls automatically propagating trace context
+3. **Automatic logging via OTLP** - Configure Monolog to send logs via OpenTelemetry protocol to collector
+4. **Error handling** - Exceptions automatically recorded in spans
+5. **Auto-generated metrics** - Default HTTP, database metrics from auto-instrumentation
+
+**Important:** This is a SIMPLE demo. Do NOT add:
+- ❌ Manual span creation
+- ❌ Custom metrics
+- ❌ Manual trace context injection
+- ❌ Span.setAttribute() calls
+- ❌ Custom instrumentation code
+
+Everything should work automatically via OpenTelemetry auto-instrumentation.
+
+### 5. Documentation
+
+Create a comprehensive **README.md** with:
+
+**Quick Start:**
+```bash
+docker-compose up -d
+docker-compose exec app php bin/console doctrine:migrations:migrate
+# Access points listed
+```
+
+**Testing the POC:**
+- Sample curl commands for each endpoint
+- How to generate test data
+- Where to find traces in Grafana (http://localhost:3000)
+- How to correlate logs, metrics, and traces
+- Verify logs are being sent via OTLP (check collector logs)
+
+**Demo Scenarios:**
+1. **Happy Path:** Create product → Create order → See full trace with automatic instrumentation
+2. **Error Path:** Trigger error endpoint → See error automatically captured in traces and logs
+3. **Performance:** Call slow endpoint → See duration automatically tracked
+4. **Distributed Trace:** Order creation calling product service → See multi-span trace (automatic)
+5. **Correlation:** Show how to jump from metrics → traces → logs in Grafana
+6. **Logs via OTLP:** Demonstrate that logs are sent through OpenTelemetry Collector, not written to files
+
+**Architecture Diagram:** (ASCII or describe)
+```
+[Symfony App] → [OTel Collector] → [Tempo / Loki / Prometheus]
+     ↓                                      ↓
+  (OTLP)                              [Grafana]
+  traces, metrics, logs
+```
+
+**Troubleshooting section:**
+- Common issues and solutions
+- How to verify OpenTelemetry is working
+- How to check collector is receiving data (traces, metrics, AND logs)
+- Verify no log files are being written locally
+
+### 6. Grafana Dashboard
+
+Include a sample **dashboard.json** or instructions to create a dashboard showing:
+- Request rate by endpoint
+- Request duration (p50, p95, p99)
+- Error rate
+- Trace visualization
+- Logs panel with trace ID linking
+
+### 7. Project Structure
+
+```
+symfony-otel-poc/
+├── docker-compose.yml
+├── Dockerfile
+├── README.md
+├── otel-collector-config.yml
+├── tempo.yml
+├── prometheus.yml
+├── grafana/
+│   └── datasources.yml
+│   └── dashboards/ (optional)
+├── app/
+│   ├── composer.json
+│   ├── .env
+│   ├── bin/
+│   ├── config/
+│   │   ├── packages/
+│   │   │   └── monolog.yaml (configure OTLP handler)
+│   │   └── routes.yaml
+│   ├── src/
+│   │   ├── Controller/
+│   │   │   ├── ProductController.php
+│   │   │   ├── OrderController.php
+│   │   │   └── HealthController.php
+│   │   ├── Entity/
+│   │   │   ├── Product.php
+│   │   │   └── Order.php
+│   │   ├── Repository/
+│   │   └── Kernel.php
+│   ├── migrations/
+│   └── public/
+│       └── index.php
+└── .gitignore
+```
+
+### 8. Monolog Configuration for OTLP
+
+**In config/packages/monolog.yaml**, configure Monolog to send logs via OTLP:
+```yaml
+monolog:
+    handlers:
+        # Send logs to OpenTelemetry Collector via OTLP
+        otlp:
+            type: service
+            id: monolog.handler.opentelemetry
+            level: debug
+            
+        # Optional: Console output for development
+        console:
+            type: console
+            level: debug
+```
+
+**Important:** 
+- Do NOT write logs to files (no stream or rotating_file handlers)
+- All logs should go through OTLP to the collector
+- The OpenTelemetry auto-instrumentation will handle trace context automatically
+- No manual code needed - just configure Monolog and OpenTelemetry env vars
+
+### 9. Success Criteria
+
+The POC should demonstrate:
+- ✅ Application starts with `docker-compose up`
+- ✅ All endpoints return valid responses
+- ✅ Traces appear in Grafana Tempo (automatically generated)
+- ✅ Logs appear in Grafana Loki via OTLP (no log files on disk)
+- ✅ Metrics appear in Prometheus (auto-generated HTTP, DB metrics)
+- ✅ Can correlate between logs, traces, and metrics in Grafana
+- ✅ Distributed traces show HTTP calls between services (automatic)
+- ✅ Error traces include exception details (automatic)
+- ✅ Documentation allows team member to run and understand demo
+- ✅ No custom instrumentation code - everything is auto-instrumented
+- ✅ Logs sent via OTLP protocol to collector, not written to files
+
+### 10. Best Practices to Include
+
+- Configure all telemetry (traces, metrics, logs) to use OTLP protocol
+- Use environment variables for all OpenTelemetry configuration
+- Implement graceful degradation if OTel collector is unavailable
+- Set sampling to 100% for demo (configurable for production via env vars)
+- Include resource attributes (service.name, service.version, deployment.environment)
+- Show pure auto-instrumentation approach (no manual code)
+- Configure Monolog to send logs via OTLP, not to files
+- Keep the code clean and simple - let OpenTelemetry do the work
+
+---
+
+## Output Expectations
+
+Generate all files with complete, working code. Keep the code SIMPLE - no custom instrumentation, no manual spans, no custom metrics. Everything should work automatically through OpenTelemetry auto-instrumentation and configuration.
+
+Include helpful comments explaining how auto-instrumentation works. Make the README beginner-friendly so someone new to OpenTelemetry can understand that they don't need to write instrumentation code - just configure it.
+
+Focus on creating a production-ready example that shows how easy it is to add full observability to PHP applications with zero code changes, just configuration. This is what my team needs to see for our actual PHP applications on EKS.

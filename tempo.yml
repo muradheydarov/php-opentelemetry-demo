@@ -1,0 +1,45 @@
+# Grafana Tempo Configuration
+# Distributed tracing backend for storing and querying traces
+
+server:
+  http_listen_port: 3200
+  grpc_listen_port: 9095
+
+# Distributor receives spans and routes them to ingesters
+distributor:
+  receivers:
+    otlp:
+      protocols:
+        grpc:
+          endpoint: 0.0.0.0:4317
+        http:
+          endpoint: 0.0.0.0:4318
+
+# Ingester writes received data to storage
+ingester:
+  max_block_duration: 5m
+
+# Compactor compresses and deduplicates trace data
+compactor:
+  compaction:
+    block_retention: 48h
+
+# Querier handles trace queries
+querier:
+  frontend_worker:
+    frontend_address: 127.0.0.1:9095
+
+# Storage configuration - local filesystem for demo
+storage:
+  trace:
+    backend: local
+    local:
+      path: /var/tempo/blocks
+    wal:
+      path: /var/tempo/wal
+
+# Overrides for limits
+overrides:
+  defaults:
+    metrics_generator:
+      processors: [service-graphs, span-metrics]

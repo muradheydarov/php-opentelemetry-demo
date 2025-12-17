@@ -1,0 +1,96 @@
+# OpenTelemetry Collector Configuration
+# Receives traces, metrics, and logs from the Symfony application
+# Exports to Tempo (traces), Prometheus (metrics), and Loki (logs)
+
+receivers:
+  # OTLP receiver accepts telemetry data in OTLP format
+  # This is where the PHP application sends all telemetry
+  otlp:
+    protocols:
+      grpc:
+        endpoint: 0.0.0.0:4317
+      http:
+        endpoint: 0.0.0.0:4318
+
+processors:
+  # Batch processor batches telemetry data before exporting
+  # Improves performance by reducing the number of outgoing connections
+  batch:
+    timeout: 1s
+    send_batch_size: 1024
+
+  # Memory limiter prevents out of memory situations
+  memory_limiter:
+    check_interval: 1s
+    limit_mib: 512
+    spike_limit_mib: 128
+
+  # Resource processor adds/modifies resource attributes
+  resource:
+    attributes:
+      - key: service.instance.id
+        from_attribute: host.name
+        action: insert
+
+exporters:
+  # Debug exporter for troubleshooting (logs to collector stdout)
+  debug:
+    verbosity: detailed
+
+  # OTLP exporter sends traces to Tempo
+  otlp/tempo:
+    endpoint: tempo:4317
+    tls:
+      insecure: true
+
+  # OTLP HTTP exporter sends logs to Loki
+  otlphttp/loki:
+    endpoint: http://loki:3100/otlp
+    tls:
+      insecure: true
+
+  # Prometheus exporter exposes metrics for Prometheus to scrape
+  prometheus:
+    endpoint: 0.0.0.0:8889
+    namespace: symfony_otel
+    resource_to_telemetry_conversion:
+      enabled: true
+
+extensions:
+  # Health check extension for monitoring collector health
+  health_check:
+    endpoint: 0.0.0.0:13133
+
+  # pprof extension for profiling the collector
+  pprof:
+    endpoint: 0.0.0.0:1777
+
+  # zpages extension for debugging
+  zpages:
+    endpoint: 0.0.0.0:55679
+
+service:
+  extensions: [health_check, pprof, zpages]
+
+  pipelines:
+    # Traces pipeline: receive OTLP traces -> process -> export to Tempo
+    traces:
+      receivers: [otlp]
+      processors: [memory_limiter, batch]
+      exporters: [otlp/tempo, debug]
+
+    # Metrics pipeline: receive OTLP metrics -> process -> export to Prometheus
+    metrics:
+      receivers: [otlp]
+      processors: [memory_limiter, batch]
+      exporters: [prometheus, debug]
+
+    # Logs pipeline: receive OTLP logs -> process -> export to Loki
+    logs:
+      receivers: [otlp]
+      processors: [memory_limiter, resource, batch]
+      exporters: [otlphttp/loki, debug]
+
+  telemetry:
+    logs:
+      level: info

@@ -1,0 +1,17 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(chmod:*)",
+      "Bash(docker-compose up:*)",
+      "Bash(docker-compose ps:*)",
+      "Bash(docker-compose logs:*)",
+      "Bash(docker-compose restart:*)",
+      "Bash(docker-compose down:*)",
+      "Bash(docker-compose exec app bash -c \"composer config -g disable-tls true && composer config -g secure-http false && composer install --no-dev --no-interaction --ignore-platform-reqs\")",
+      "Bash(docker-compose exec:*)",
+      "Bash(composer install:*)",
+      "Bash(docker run:*)",
+      "Bash(curl:*)"
+    ]
+  }
+}

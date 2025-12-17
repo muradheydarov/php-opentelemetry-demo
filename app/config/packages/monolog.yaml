@@ -1,0 +1,35 @@
+# Monolog Configuration for OpenTelemetry
+# Logs are sent via OTLP to the OpenTelemetry Collector
+# No file-based logging - all logs go through OTel pipeline
+
+monolog:
+    handlers:
+        # Primary handler: Send logs to stderr (captured by OTel)
+        # The OpenTelemetry auto-instrumentation will pick up these logs
+        # and send them via OTLP to the collector
+        main:
+            type: stream
+            path: "php://stderr"
+            level: debug
+            formatter: monolog.formatter.json
+
+        # Console handler for development/debugging
+        console:
+            type: console
+            process_psr_3_messages: false
+            channels: ["!event", "!doctrine"]
+
+when@prod:
+    monolog:
+        handlers:
+            main:
+                type: stream
+                path: "php://stderr"
+                level: info
+                formatter: monolog.formatter.json
+
+            # Nested handler for deprecations
+            deprecation:
+                type: stream
+                path: "php://stderr"
+                channels: [deprecation]

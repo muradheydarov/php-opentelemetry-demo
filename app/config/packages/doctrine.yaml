@@ -1,0 +1,34 @@
+# Doctrine ORM Configuration
+# OpenTelemetry PDO auto-instrumentation automatically traces all database queries
+
+doctrine:
+    dbal:
+        url: '%env(resolve:DATABASE_URL)%'
+
+        # Enable profiling for better observability
+        profiling_collect_backtrace: '%kernel.debug%'
+
+        # Use PDO MySQL driver - auto-instrumented by OpenTelemetry
+        driver: pdo_mysql
+        charset: utf8mb4
+
+        # Connection options
+        options:
+            # Enable prepared statement emulation for better compatibility
+            !php/const PDO::ATTR_EMULATE_PREPARES: false
+
+    orm:
+        auto_generate_proxy_classes: true
+        enable_lazy_ghost_objects: true
+        report_fields_where_declared: true
+        validate_xml_mapping: true
+        naming_strategy: doctrine.orm.naming_strategy.underscore_number_aware
+        auto_mapping: true
+
+        mappings:
+            App:
+                type: attribute
+                is_bundle: false
+                dir: '%kernel.project_dir%/src/Entity'
+                prefix: 'App\Entity'
+                alias: App

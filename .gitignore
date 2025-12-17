@@ -1,0 +1,41 @@
+# Symfony
+/app/var/
+/app/vendor/
+/app/.env.local
+/app/.env.local.php
+/app/.env.*.local
+/app/config/secrets/prod/prod.decrypt.private.php
+/app/public/bundles/
+/app/var/
+/app/vendor/
+
+# PHPUnit
+/app/.phpunit.result.cache
+
+# Composer
+/app/composer.phar
+/app/composer.lock
+
+# IDE
+.idea/
+.vscode/
+*.swp
+*.swo
+*~
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Docker
+docker-compose.override.yml
+
+# Data volumes (if running locally)
+/data/
+
+# Logs (should use OTLP, not files)
+*.log
+/app/var/log/
+
+# Cache
+/app/var/cache/

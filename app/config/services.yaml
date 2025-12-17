@@ -1,0 +1,18 @@
+# Symfony Service Configuration
+# This file configures the Dependency Injection container
+
+parameters:
+
+services:
+    # Default configuration for services in this file
+    _defaults:
+        autowire: true      # Automatically injects dependencies
+        autoconfigure: true # Automatically applies service tags
+
+    # Make classes in src/ available as services
+    App\:
+        resource: '../src/'
+        exclude:
+            - '../src/DependencyInjection/'
+            - '../src/Entity/'
+            - '../src/Kernel.php'

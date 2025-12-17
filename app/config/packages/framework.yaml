@@ -1,0 +1,25 @@
+# Symfony Framework Configuration
+
+framework:
+    secret: '%env(APP_SECRET)%'
+
+    # Enable HTTP client for internal service calls
+    http_client:
+        default_options:
+            # OpenTelemetry auto-instrumentation will automatically
+            # propagate trace context headers in HTTP requests
+            headers:
+                Accept: 'application/json'
+
+    # Router configuration
+    router:
+        utf8: true
+        strict_requirements: null
+
+    # Session configuration (disabled - this is an API)
+    session:
+        enabled: false
+
+    # PHP native serializer
+    php_errors:
+        log: true
